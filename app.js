@@ -55,28 +55,56 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 5000);
   }
 
+  /* ---------- line drawings, one per default category ---------- */
+  var ART = {
+    'rent': '<path d="M8 30 32 11l24 19M14 27v26h36V27M27 53V39h10v14M20 33h7M37 33h7"/>',
+    'bills': '<path d="M16 8h32v48l-5-4-5 4-6-4-6 4-5-4-5 4zM23 20h18M23 29h18M23 38h11"/>',
+    'purchase': '<path d="M14 22h36l3 34H11zM23 28v-12a9 9 0 0 1 18 0v12"/>',
+    'grooming': '<circle cx="18" cy="46" r="8"/><circle cx="46" cy="46" r="8"/><path d="M23 40 46 8M41 40 18 8"/>',
+    'travel': '<path d="M14 56V12a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v44M10 56h36M19 15h18v13H19zM42 30h5a4 4 0 0 1 4 4v10a4 4 0 0 0 7 0V24l-9-9"/>',
+    'food': '<path d="M8 32h48a24 22 0 0 1-48 0zM22 54h20M22 24c-5-6 5-8 0-15M32 24c-5-6 5-8 0-15M42 24c-5-6 5-8 0-15"/>',
+    'health': '<path d="M32 55C9 40 6 25 13 17c7-7 15-4 19 3 4-7 12-10 19-3 7 8 4 23-19 38zM15 33h10l4-8 6 15 4-7h10"/>',
+    'travel (l)': '<rect x="11" y="10" width="42" height="40" rx="8"/><path d="M11 32h42M32 16v16M20 50v6M44 50v6"/><circle cx="21" cy="41" r="3"/><circle cx="43" cy="41" r="3"/>',
+    'snacks': '<path d="M13 24h32v18a14 14 0 0 1-14 14h-4a14 14 0 0 1-14-14zM45 28h4a7 7 0 0 1 0 15h-5M22 16V9M31 16V7M39 16V9"/>',
+    'grocery': '<path d="M8 25h48l-6 30H14zM20 25l9-16M44 25 35 9M23 34v12M32 34v12M41 34v12"/>',
+    'other': '<path d="M10 21 32 10l22 11v24L32 56 10 45zM10 21l22 11 22-11M32 32v24M21 15l22 12"/>',
+    'extra loan': '<path d="M4 24 32 12l28 12-28 12zM16 30v14c8 9 24 9 32 0V30M56 27v18"/>',
+    'investment': '<path d="M8 56h48M14 56V42M27 56V32M40 56V38M53 56V22M10 30l16-14 12 8 16-16M43 8h11v11"/>',
+    'lend': '<circle cx="24" cy="32" r="15"/><circle cx="42" cy="32" r="15"/><path d="M19 27h10M19 32h10M24 27c8 0 7 11-4 11"/>'
+  };
+  function art(c) {
+    var k = BL.norm(c.name), own = BL.defaultCategories('').filter(function (x) { return BL.norm(x.name) === k; })[0];
+    // A custom emoji chosen in Settings wins over the drawing.
+    if (ART[k] && own && own.icon === c.icon) return '<svg class="art" viewBox="0 0 64 64" aria-hidden="true">' + ART[k] + '</svg>';
+    return '<span class="art emo">' + esc(c.icon || '🏷️') + '</span>';
+  }
+  function tile(act, c, on) { return '<button class="tile' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(c.name) + '">' + art(c) + '<span>' + esc(c.name) + '</span></button>'; }
+  var WAVES = '<svg class="waves" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><path class="w1" d="M0 45C50 15 100 75 200 45S350 15 400 45 550 75 600 45 750 15 800 45V90H0z"/><path class="w2" d="M0 62C60 40 130 84 200 62S340 40 400 62 530 84 600 62 740 40 800 62V90H0z"/></svg>';
+
   /* ---------- screens ---------- */
   function home() {
     var d = view(), s = BL.compute(d, today()), h = '';
     if (!s.started) h += '<div class="card warn">Tracking starts on ' + esc(d.settings.startDate) + '. Wallets below show that month.</div>';
-    h += '<div class="card"><div class="mute">Safe to spend today</div><div class="big ' + (s.safe < 0 ? 'bad' : '') + '">' + rs(s.safe < 0 ? -s.safe : s.safe) + '</div>' +
-      (s.safe < 0 ? '<div class="bad">over today\'s amount</div>' : '') +
-      '<div class="bar"><i style="width:' + Math.round(s.day / s.days * 100) + '%"></i></div><div class="mute">Day ' + s.day + ' of ' + s.days + '</div></div>';
+    h += '<section class="hero">' + WAVES + '<div class="mute">' + (s.safe < 0 ? 'Over today\'s amount by' : 'Safe to spend today') + '</div><div class="big' + (s.safe < 0 ? ' bad' : '') + '" data-count="' + Math.abs(s.safe) + '">' + rs(Math.abs(s.safe)) + '</div>' +
+      '<div class="bar"><i style="width:' + Math.round(s.day / s.days * 100) + '%"></i></div><div class="mute">Day ' + s.day + ' of ' + s.days + '</div></section>';
     h += '<div class="three">' + [['Cash', s.cash], ['UPI', s.upi], ['Savings', s.savings]].map(function (x) {
-      return '<div class="card"><span class="mute">' + x[0] + '</span><b class="' + (x[1] < 0 ? 'bad' : '') + '">' + rs(x[1]) + '</b></div>';
+      return '<div class="card orb"><span class="mute">' + x[0] + '</span><b class="' + (x[1] < 0 ? 'bad' : '') + '">' + rs(x[1]) + '</b></div>';
     }).join('') + '</div>';
     if (cards.length) h += '<button class="primary" data-act="cards">' + cards.length + ' statement card(s) to sort</button>';
     if (d.review.length) h += '<button class="primary" data-act="review">' + d.review.length + ' bank message(s) to review</button>';
     if (s.warnings.length) h += '<div class="card">' + s.warnings.map(function (w) { return '<div class="' + (w.level === 'cap' || w.level === 'borrowed' ? 'bad' : 'warn') + '">⚠️ ' + esc(w.text) + '</div>'; }).join('') + '</div>';
     if (s.extraDue) h += '<div class="card between"><div>🎓 Extra loan payment<div class="mute">' + rs(s.extraDue) + ' pending</div></div><button data-act="extra" data-v="' + s.extraDue + '">Record</button></div>';
     h += '<h2>WALLETS' + (s.borrowed ? ' · ' + rs(s.borrowed) + ' borrowed this month' : '') + '</h2>';
+    h += '<div class="wallets">';
     s.wallets.filter(function (w) { return !w.hidden && (w.type !== 'none' || w.spent); }).forEach(function (w) {
-      var pct = w.have ? Math.min(100, w.spent / w.have * 100) : (w.spent ? 100 : 0);
+      var left = w.have ? Math.max(0, Math.min(100, w.balance / w.have * 100)) : 0;
       var tone = /Over|Borrowed|From/.test(w.status) ? 'bad' : /Nearing|Empty/.test(w.status) ? 'warn' : '';
-      h += '<div class="card" data-act="wallet" data-v="' + esc(w.name) + '"><div class="between"><b>' + esc(w.icon) + ' ' + esc(w.name) + '</b><span class="mute ' + tone + '">' + w.status + '</span></div>' +
-        '<div class="bar"><i class="' + tone + '" style="width:' + pct + '%"></i></div><div class="between mute"><span>' + rs(w.balance) + ' left of ' + rs(w.have) + '</span><span>' +
-        (w.weekly ? 'week ' + rs(w.week) + ' / ' + rs(w.weekly) : 'spent ' + rs(w.spent)) + '</span></div></div>';
+      h += '<button class="wallet ' + tone + '" data-act="wallet" data-v="' + esc(w.name) + '"><i class="liquid" style="--lvl:' + left + '%"></i>' +
+        '<span class="top"><b>' + esc(w.name) + '</b><em>' + w.status + '</em></span>' + art(w) +
+        '<span class="num">' + rs(w.borrowed ? -w.borrowed : w.balance) + '</span><span class="mute">' + (w.borrowed ? 'borrowed' : 'left of ' + rs(w.have)) + '</span>' +
+        (w.weekly ? '<span class="mute">week ' + rs(w.week) + ' / ' + rs(w.weekly) + '</span>' : '') + '</button>';
     });
+    h += '</div>';
     return h;
   }
 
@@ -113,16 +141,19 @@
     } else {
       var list = form.type === 'Expense' ? catList(d).map(function (c) { return { name: c.name, label: c.icon + ' ' + c.name }; })
         : ['Salary', 'Gift', 'Lend', 'Investment', 'Balance BD'].map(function (n) { return { name: n, label: n }; });
-      var top = list.slice(0, 6);
+      var top = list.slice(0, form.type === 'Expense' ? 7 : 6);
       if (form.category && !top.some(function (c) { return BL.norm(c.name) === BL.norm(form.category); })) top.push({ name: form.category, label: form.category });
-      h += '<div class="field"><label>Category</label><div class="chips">' + top.map(function (c) { return chip('cat', c.name, c.label, BL.norm(c.name) === BL.norm(form.category)); }).join('') +
-        (list.length > 6 ? chip('more', '', 'More…', false) : '') + '</div></div>';
+      var all = view().categories;
+      var full = function (c) { return form.type === 'Expense' ? BL.findCat(BL.catsFor(all, '9999-99'), c.name) : c; };
+      h += '<div class="field"><label>Category</label>' + (form.type === 'Expense'
+        ? '<div class="tiles">' + top.map(function (c) { return tile('cat', full(c), BL.norm(c.name) === BL.norm(form.category)); }).join('') + (list.length > 7 ? '<button class="tile" data-act="more"><span class="art emo">⋯</span><span>More</span></button>' : '') + '</div></div>'
+        : '<div class="chips">' + top.map(function (c) { return chip('cat', c.name, c.label, BL.norm(c.name) === BL.norm(form.category)); }).join('') + '</div></div>');
       h += '<div class="field"><label>' + (form.type === 'Expense' ? 'Paid with' : 'Received in') + '</label><div class="seg">' + chip('mode', 'UPI', 'UPI', form.mode === 'UPI') + chip('mode', 'Cash', 'Cash', form.mode === 'Cash') + '</div></div>';
       if (BL.norm(form.category) === 'lend') h += '<div class="field"><label>Person (optional)</label><input id="person" value="' + esc(form.person) + '"></div>';
     }
     h += '<div class="field"><label>Date</label><input type="date" id="date" value="' + esc(form.date) + '"></div>';
     h += '<div class="field"><label>Description (optional)</label><input id="desc" value="' + esc(form.desc) + '"></div>';
-    h += '<div id="preview" class="warn" style="margin-top:8px"></div><button class="primary" data-act="save">' + (form.id ? 'Save changes' : 'Save') + '</button>';
+    h += '<div id="preview" class="warn" style="margin-top:8px"></div><button class="primary go" data-act="save">' + (form.id ? 'Save changes' : 'Save') + '<i>→</i></button>';
     if (form.id || form.reviewId) h += '<button class="primary" data-act="cancel">Cancel</button>';
     return h + '</div>';
   }
@@ -202,7 +233,7 @@
   function close() { $('#sheet').hidden = true; }
   function moreSheet() {
     var d = view(), list = form.type === 'Income' ? ['Salary', 'Gift', 'Lend', 'Investment', 'Balance BD'].map(function (n) { return { name: n, icon: '💰' }; }) : catList(d);
-    sheet('<input id="find" placeholder="Search category"><div class="grid">' + list.map(function (c) { return '<button data-act="cat" data-v="' + esc(c.name) + '"><span>' + esc(c.icon) + '</span>' + esc(c.name) + '</button>'; }).join('') + '</div>');
+    sheet('<input id="find" placeholder="Search category"><div class="grid tiles">' + list.map(function (c) { return tile('cat', c, false); }).join('') + '</div>');
     $('#find').oninput = function () { var q = BL.norm(this.value); document.querySelectorAll('.grid button').forEach(function (b) { b.hidden = BL.norm(b.dataset.v).indexOf(q) < 0; }); };
   }
   var editing = '';
@@ -323,6 +354,12 @@
       if (c.type !== 'Transfer' && payKey(c)) { var m = load('payees', {}); m[payKey(c)] = v; save('payees', m); }
       nextCard();
     },
+    flip: function () {
+      var c = cards[0], atm = c.type !== 'Transfer';
+      if (atm) { c.payee = c.desc; c.type = 'Transfer'; c.to = 'Cash'; c.desc = 'ATM withdrawal'; }
+      else { c.type = 'Expense'; c.to = ''; c.desc = c.payee || ''; }
+      save('cards', cards); moreCats = false; cardSheet();
+    },
     drop: function () { var d = load('dropped', []); d.push(cards[0].key); save('dropped', d.slice(-2000)); nextCard(); },
     later: function () { cards.push(cards.shift()); save('cards', cards); moreCats = false; cardSheet(); },
     usebank: function () {
@@ -330,7 +367,8 @@
       if (old) { var e = JSON.parse(JSON.stringify(old)); e.amount = e.amount < 0 ? -c.amount : c.amount; if (!push({ kind: 'entry', entry: e })) return; }
       nextCard();
     },
-    close: close
+    close: close,
+    theme: function () { var t = document.documentElement.dataset.theme === 'slate' ? 'light' : 'slate'; save('theme', t); setTheme(t); }
   };
   /* Minimal .xlsx reader: first sheet as rows of text. Runs on the phone; the file is not uploaded anywhere. */
   function readXlsx(buf) {
@@ -387,17 +425,32 @@
       h += '<h2>' + (old ? 'OR ADD AS NEW' : 'WHERE DOES IT GO?') + '</h2><div class="chips">' + (moreCats ? list : list.slice(0, 6)).map(function (x) { return chip('assign', x.name, x.icon + ' ' + x.name, x.name === usual); }).join('') +
         (!moreCats && list.length > 6 ? chip('morecards', '', 'More…', false) : '') + '</div>';
     }
+    if (c.type !== 'Income') h += '<button style="width:100%;margin-top:12px" data-act="flip">' + (c.type === 'Transfer' ? 'Not ATM: it was a payment' : 'This was a cash withdrawal') + '</button>';
     h += '<div class="row" style="margin-top:14px"><button data-act="drop">🗑️ Delete</button><button data-act="later">Later</button></div>';
     sheet(h);
   }
 
+  var shown = '';
+  function countUp() {
+    var el = document.querySelector('[data-count]'); if (!el || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    var to = +el.dataset.count, t0 = performance.now();
+    (function step(t) { var p = Math.min(1, (t - t0) / 700); if (p < 1) { el.textContent = rs(Math.round(to * (1 - Math.pow(1 - p, 3)))); requestAnimationFrame(step); } else el.textContent = rs(to); })(t0);
+  }
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    $('#themeBtn').textContent = t === 'slate' ? '☀' : '☾';
+    document.querySelector('meta[name=theme-color]').content = t === 'slate' ? '#6b7f80' : '#e4ebfa';
+  }
   function render() {
     close();
+    var fresh = shown !== tab; shown = tab;
+    $('#view').classList.remove('enter');
     $('#view').innerHTML = { home: home, add: add, history: history, settings: settings }[tab]();
     $('#title').textContent = { home: 'Budget', add: form && form.id ? 'Edit entry' : 'Add', history: 'History', settings: 'Settings' }[tab];
     document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     header();
     if (tab === 'add') preview();
+    if (fresh) { void $('#view').offsetWidth; $('#view').classList.add('enter'); countUp(); }
   }
 
   document.addEventListener('click', function (ev) {
@@ -431,6 +484,7 @@
   window.addEventListener('offline', header);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  setTheme(load('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'slate' : 'light'));
   if (!cfg) tab = 'settings';
   render();
   sync();
