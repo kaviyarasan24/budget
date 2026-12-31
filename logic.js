@@ -240,7 +240,9 @@ var BL = (function () {
         v = Math.abs(x); type = /^(cr|credit)/.test(mark) ? 'Income' : /^(dr|debit)/.test(mark) || x < 0 ? 'Expense' : 'Income';
       }
       if (!v) return;
-      var n = col.n > -1 ? String(r[col.n]) : '', p = payee(n), atm = type === 'Expense' && /\batm|cash w(ith)?d/i.test(n);
+      var n = col.n > -1 ? String(r[col.n]) : '', p = payee(n);
+      // A UPI line is a payment even if a name or note mentions ATM.
+      var atm = type === 'Expense' && !p.upi && !/upi/i.test(n) && /\b(atm|nwd|cash wdl|cash w(ith)?d(rawa)?l)\b/i.test(n);
       // Identifies the line if the same statement is uploaded again.
       var key = [date, type, v, n.replace(/\s+/g, ' ')].join('|');
       seen[key] = (seen[key] || 0) + 1;
